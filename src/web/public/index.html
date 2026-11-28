@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f6">
+  <title>试场 · 测评项目</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/studio.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="工作台导航">
+      <a class="brand" href="#/"><img src="/mark.svg" alt="" width="38" height="38"><span><strong>试场</strong><small>FIELDNOTES</small></span></a>
+      <nav class="side-top" aria-label="项目导航">
+        <a class="side-link" href="#/" id="home-link"><span data-icon="layout"></span> 项目首页</a>
+        <a class="side-link" href="#/" id="project-link" hidden></a>
+        <button class="new" id="new-chat-side" type="button" data-new-chat hidden><span data-icon="plus"></span> 新建对话</button>
+      </nav>
+      <div class="sidebar-heading"><span id="side-heading">测评项目</span><span id="side-count"></span></div>
+      <nav class="side-list" id="side-list" aria-labelledby="side-heading"></nav>
+      <div class="sidebar-foot"><span class="monitor" data-icon="device"></span><span>本地工作台</span></div>
+    </aside>
+    <button class="menu-scrim" id="menu-scrim" type="button" tabindex="-1" aria-label="关闭导航" hidden></button>
+    <div class="frame">
+      <header class="topbar">
+        <button class="icon-button menu" id="menu" type="button" aria-label="显示导航" aria-expanded="false" aria-controls="sidebar"><span data-icon="menu"></span></button>
+        <nav class="breadcrumb" id="breadcrumb" aria-label="当前位置"><strong aria-current="page">项目首页</strong></nav>
+        <div class="online" id="online" role="status"><span aria-hidden="true"></span><span id="online-text">正在连接</span></div>
+      </header>
+
+      <main class="home page-scroll" id="home" aria-labelledby="home-title" hidden>
+        <div class="home-sheet">
+          <header class="home-intro">
+            <div>
+              <h1 id="home-title" tabindex="-1">测评项目</h1>
+              <p>选一个项目继续体验。对话、进度和报告都留在项目里。</p>
+            </div>
+            <svg class="home-drawing" viewBox="0 0 284 135" aria-hidden="true" fill="none">
+              <defs><pattern id="field-grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0v14" stroke="currentColor" opacity=".16"/></pattern></defs>
+              <path d="M2 3h280v129H2z" fill="url(#field-grid)"/>
+              <path d="M2 20V3h17m246 0h17v17m0 95v17h-17m-246 0H2v-17" stroke="currentColor" opacity=".48"/>
+              <path d="M113 28h34l13 13h56v59h-103z" fill="var(--wash)" stroke="currentColor" opacity=".75"/>
+              <path d="M88 46h34l13 13h55v54H88z" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M102 77h39m-39 13h30m-30 13h24m30-15 5 5 9-11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M60 62h21m115 18h43m-8-8 8 8-8 8M48 26h20m-10-10v20" stroke="currentColor" opacity=".55" stroke-dasharray="3 3"/>
+            </svg>
+          </header>
+          <section class="project-index" aria-labelledby="project-index-title">
+            <div class="section-head">
+              <div><h2 id="project-index-title">我的项目</h2><p id="project-count"></p></div>
+              <button class="primary" id="new-project" type="button" aria-expanded="false" aria-controls="project-form-wrap"><span data-icon="plus"></span> 新建项目</button>
+            </div>
+            <div class="project-form-wrap" id="project-form-wrap" hidden>
+              <form id="project-form" class="setup-form">
+                <h3>新建测评项目</h3>
+                <label for="project-name">项目名称</label>
+                <input id="project-name" name="name" placeholder="例如：Engenius 写作体验回归" maxlength="60" required>
+                <label for="project-description">项目备注 <span class="optional">选填</span></label>
+                <input id="project-description" name="description" maxlength="180" placeholder="这次想长期跟踪什么？">
+                <p class="form-target"><span data-icon="globe"></span> 已接入的测评产品：<strong id="form-product"></strong></p>
+                <p class="form-error" id="project-error" role="alert" hidden></p>
+                <div class="actions">
+                  <button class="primary" type="submit">创建项目</button>
+                  <button class="secondary" id="close-project-form" type="button">取消</button>
+                </div>
+              </form>
+            </div>
+            <div class="project-rows" id="projects"></div>
+          </section>
+        </div>
+      </main>
+
+      <main class="workspace" id="workspace" hidden>
+        <section class="project-overview page-scroll" id="project-overview" aria-label="项目概览" hidden>
+          <div class="project-sheet" id="project-sheet"></div>
+        </section>
+        <section class="conversation" id="conversation" aria-labelledby="chat-title" hidden>
+          <div class="thread-scroll" id="scroll">
+            <div class="thread">
+              <header class="thread-header">
+                <div class="thread-icon" data-icon="message"></div>
+                <h1 id="chat-title" tabindex="-1">测评对话</h1>
+              </header>
+              <div class="messages" id="messages" role="log" aria-label="对话消息" aria-live="polite"></div>
+              <div id="action"></div>
+            </div>
+          </div>
+          <div class="compose-wrap">
+            <form class="composer" id="composer">
+              <label class="sr-only" for="message">给测评助手留言</label>
+              <textarea id="message" name="message" placeholder="告诉我这轮体验想关注什么…" rows="2" maxlength="1600" required></textarea>
+              <div class="compose-tools">
+                <button class="text-button" id="setup-shortcut" type="button" aria-expanded="false" aria-controls="action"><span data-icon="key"></span> 配置登录</button>
+                <button class="send" id="send" type="submit" aria-label="发送消息" disabled><span data-icon="arrow-up"></span></button>
+              </div>
+            </form>
+            <div class="compose-note"><span data-icon="lock"></span> 登录凭证只用于本轮体验。<span class="keyboard-note">Enter 发送<span>·</span>Shift + Enter 换行</span></div>
+          </div>
+        </section>
+        <aside class="rail" id="rail" aria-labelledby="rail-title">
+          <section class="runbook">
+            <div class="rail-header">
+              <div class="rail-icon" data-icon="route"></div>
+              <div><h2 id="rail-title">体验进度</h2><p id="progress-context">当前项目</p></div>
+              <button class="icon-button rail-toggle" id="rail-toggle" type="button" aria-expanded="false" aria-controls="rail-detail" aria-label="展开体验进度"><span data-icon="chevron"></span></button>
+            </div>
+            <div class="progress-head"><span id="progress-label">等待开始</span><strong id="progress-count">0 / 5</strong></div>
+            <progress id="progress" class="progress" aria-label="已完成阶段" value="0" max="5"></progress>
+            <div class="rail-detail" id="rail-detail">
+              <ol class="timeline" id="timeline"></ol>
+              <p class="rail-note" id="rail-note"></p>
+              <div id="rail-run-link"></div>
+            </div>
+          </section>
+          <section class="rail-reports" id="rail-reports" aria-label="项目最近报告" hidden></section>
+        </aside>
+      </main>
+      <main class="report-view" id="report-view" aria-label="测评报告" hidden></main>
+      <main class="pending-view page-scroll" id="pending-view" aria-label="加载项目">
+        <div class="pending-inner"><p id="pending-text" role="status">正在连接工作台…</p><a class="secondary" href="#/" id="pending-home" hidden>返回项目首页</a><button class="secondary" id="pending-retry" type="button" hidden>重试</button></div>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <noscript>开启 JavaScript 后即可使用测评工作台。</noscript>
+</body>
+</html>

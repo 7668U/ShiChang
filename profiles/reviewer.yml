@@ -1,0 +1,32 @@
+- id: persistent-pwsh
+  disabled: true
+- id: persistent-bash
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-working-directory
+  disabled: true
+- id: session-log-deepseek
+  disabled: true
+- id: plugin-package-inventory-deepseek
+  disabled: true
+- id: llm-deepseek
+  disabled: true
+- insert:
+    - id: review-hepai
+      name: '@deepseek-ai/dsh-llm-pi-ai'
+      config:
+        providers:
+          hepai:
+            displayName: HEPAI
+            api: openai-completions
+            baseURL: https://aiapi.ihep.ac.cn/apiv2
+            apiKeyEnv: HEPAI_API_KEY
+            timeoutMs: 80000
+            retryPolicy:
+              mode: normal
+              maxRetries: 1
+            models:
+              - id: hepai/deepseek-v4.1-flash
+                contextWindow: 65536
+                maxTokens: 4096

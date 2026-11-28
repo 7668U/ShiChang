@@ -1,0 +1,30 @@
+import path from 'node:path';
+import fs from 'node:fs';
+import {ROOT,Harness} from '../harness.mjs';
+import {FullBrowser,Trail,Ledger,save,pageText,sleep} from './runtime.mjs';
+import {fullIntake} from './intake.mjs';
+import {render,verifyFull} from './report.mjs';
+const dir=path.resolve(process.argv[2]||'.'),read=n=>JSON.parse(fs.readFileSync(path.join(dir,n),'utf8'));
+if(path.dirname(dir)!==path.resolve(ROOT,'runs'))throw Error('必须使用项目运行目录');
+const run=read('run.json'),rows=read('results.json'),row=rows.find(r=>r.id==='plan');
+if(run.state!=='report-verified'||!row||!row.extraDiagnostics?.some(id=>read(`diagnostics/${id}.json`).some(e=>e.method==='POST'&&e.status===202&&e.path.endsWith('/regenerate'))))throw Error('没有已验收的202受理凭据');
+if(row.extraDiagnostics.includes('planlater'))throw Error('已有延时复核；不覆盖原证据');
+const {auth}=await fullIntake(true),site=JSON.parse(fs.readFileSync(path.join(ROOT,'adapters/engenius.json'),'utf8')),w=new FullBrowser(site,dir);
+const h=new Harness(e=>fs.appendFileSync(path.join(dir,'audit.ndjson'),JSON.stringify({time:new Date().toISOString(),...e})+'\n'));
+try{await h.init();await w.open();await w.login(auth);delete auth.email;delete auth.password;let observed;
+  await w.scenario('planlater',false,async(p,d)=>{
+    const tr=new Trail('planlater',dir,d,new Ledger(dir));await w.entry(p,'备考计划');await sleep(2500);
+    const s=await pageText(p),m=s.match(/已生成\s*(\d+)\s*\/\s*(\d+)\s*天/);
+    const indicators=[...new Set(s.match(/计划生成失败|旧计划任务结构与 V3 不兼容|正在生成|生成中|已完成|去练习|今日任务|本周任务|学习任务|查看任务|计划日历|第\s*\d+\s*[天周]|任务详情/g)||[])].slice(0,15);
+    const badges=[...new Set(s.split('\n').map(x=>x.trim()).filter(x=>x.length<80&&/阶段|生成|任务|周计划|日计划|备考计划|学习目标|练习安排|计划已更新/.test(x)))].slice(0,15);
+    const ready=Number(m?.[1])>0&&/任务|去练习/.test(s)||(!/生成中|正在生成|生成失败/.test(s)&&/今日任务|去练习|任务详情/.test(s)&&/计划|目标/.test(s));
+    const error=indicators.some(x=>/失败|不兼容/.test(x));
+    observed=ready?'延时重开后，可见计划的具体任务与学习入口。':error?'延时重开后，仍出现计划失败提示。':'延时重开后仍未确认可用任务。';
+    await tr.point(p,'延时复核同一生成请求，不重新提交',observed,{progress:m?.[0]||null,indicators,badges},indicators[0]);row.steps.push(...tr.steps);
+    row.extraDiagnostics.push('planlater');row.status=ready?'verified':error?'failed':'partial';row.fact='重新生成接口返回 HTTP 202，随后多次状态查询返回 200。'+observed;
+  });
+  const sid=h.session('plan-review'),review=await h.ask(sid,'给出简短开发者复核。只根据观察，不声称知道后台内部原因。JSON {"note":"...","hypothesis":"...","next":"..."}。',{observed,fact:row.fact,details:row.steps.at(-1).details},o=>['note','hypothesis','next'].every(k=>typeof o[k]==='string'&&o[k].length<500&&o[k].length));
+  const reviews=read('reviews.json');reviews[reviews.findIndex(r=>r.id==='plan')]={id:'plan',sid,observed,...review};
+  save(dir,'cases/plan.json',row);save(dir,'results.json',rows);save(dir,'reviews.json',reviews);render(dir);
+  save(dir,'run.json',{...run,verification:verifyFull(dir)});console.log(row.fact,row.steps.at(-1).details);
+}finally{delete auth.email;delete auth.password;await w.close();await h.close()}
